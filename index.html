@@ -1,0 +1,1393 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SYNAPSE-OS // Xotira va Ong Laboratoriyasi</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-abyss: #030508;
+            --emerald-bio: #10b981;
+            --emerald-glow: #34d399;
+            --gold-amber: #f59e0b;
+            --violet-electric: #8b5cf6;
+            --hud-glass: rgba(8, 13, 22, 0.72);
+            --hud-border: rgba(16, 185, 129, 0.28);
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-abyss);
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+        }
+
+        .font-hud {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .font-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Background Bioluminescent Canvas */
+        #bio-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Infinite Spatial Viewport */
+        #spatial-viewport {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            overflow: hidden;
+            cursor: grab;
+        }
+        #spatial-viewport:active {
+            cursor: grabbing;
+        }
+
+        #spatial-world {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4000px;
+            height: 4000px;
+            transform-origin: 0 0;
+            background-image: 
+                radial-gradient(rgba(16, 185, 129, 0.14) 1px, transparent 1px),
+                radial-gradient(rgba(245, 158, 11, 0.08) 1px, transparent 1px);
+            background-size: 48px 48px, 144px 144px;
+            background-position: 0 0, 24px 24px;
+        }
+
+        /* SVG Energy Filaments Layer */
+        #filament-layer {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4000px;
+            height: 4000px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .energy-path {
+            fill: none;
+            stroke-width: 2.2;
+            stroke-linecap: round;
+            filter: drop-shadow(0 0 6px rgba(16, 185, 129, 0.6));
+            transition: stroke 0.3s ease;
+        }
+
+        .energy-pulse {
+            fill: none;
+            stroke: #fbbf24;
+            stroke-width: 3;
+            stroke-dasharray: 12 48;
+            animation: flowPulse 2.4s linear infinite;
+            filter: drop-shadow(0 0 8px #f59e0b);
+        }
+
+        @keyframes flowPulse {
+            from { stroke-dashoffset: 120; }
+            to { stroke-dashoffset: 0; }
+        }
+
+        /* Spatial Neural Nodes */
+        .neural-node {
+            position: absolute;
+            width: 340px;
+            max-width: 90vw;
+            background: rgba(9, 15, 26, 0.84);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(16, 185, 129, 0.35);
+            border-radius: 18px;
+            box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75), inset 0 0 24px rgba(16, 185, 129, 0.06);
+            z-index: 10;
+            transition: box-shadow 0.25s ease, border-color 0.25s ease, transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+            animation: nodeAppear 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .neural-node:hover {
+            border-color: rgba(52, 211, 153, 0.8);
+            box-shadow: 0 18px 50px rgba(0, 0, 0, 0.85), 0 0 28px rgba(16, 185, 129, 0.22);
+            z-index: 25;
+        }
+
+        .neural-node.node-user {
+            border-color: rgba(245, 158, 11, 0.45);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.7), inset 0 0 20px rgba(245, 158, 11, 0.07);
+        }
+
+        .neural-node.node-core {
+            width: 310px;
+            border: 1.5px solid rgba(139, 92, 246, 0.65);
+            background: radial-gradient(circle at top left, rgba(139, 92, 246, 0.22), rgba(7, 11, 20, 0.92));
+            box-shadow: 0 0 45px rgba(139, 92, 246, 0.25), inset 0 0 30px rgba(16, 185, 129, 0.1);
+        }
+
+        .neural-node.selected-parent {
+            border-color: #fbbf24 !important;
+            box-shadow: 0 0 32px rgba(251, 191, 36, 0.38) !important;
+        }
+
+        .node-header {
+            cursor: move;
+            padding: 10px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-radius: 18px 18px 0 0;
+        }
+
+        .node-body {
+            user-select: text;
+            padding: 12px 14px;
+            font-size: 0.85rem;
+            line-height: 1.58;
+            color: #e2e8f0;
+            max-height: 290px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(16, 185, 129, 0.4) transparent;
+        }
+
+        .node-body::-webkit-scrollbar {
+            width: 4px;
+        }
+        .node-body::-webkit-scrollbar-thumb {
+            background: rgba(16, 185, 129, 0.45);
+            border-radius: 99px;
+        }
+
+        @keyframes nodeAppear {
+            from { opacity: 0; transform: scale(0.84); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        /* Glass HUD Components */
+        .hud-glass {
+            background: var(--hud-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--hud-border);
+            box-shadow: 0 10px 35px rgba(0, 0, 0, 0.65);
+        }
+
+        /* Lens Buttons */
+        .lens-btn.active {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.28), rgba(245, 158, 11, 0.22));
+            border-color: #34d399;
+            color: #ffffff;
+            box-shadow: 0 0 18px rgba(16, 185, 129, 0.28);
+        }
+
+        /* Code Block inside Nodes */
+        .mini-code {
+            background: rgba(2, 4, 9, 0.92);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 10px;
+            margin: 8px 0;
+            overflow: hidden;
+        }
+        .mini-code-top {
+            background: rgba(139, 92, 246, 0.18);
+            padding: 4px 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #c4b5fd;
+        }
+        .mini-code pre {
+            margin: 0;
+            padding: 10px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 11.5px;
+            color: #6ee7b7;
+            overflow-x: auto;
+            user-select: text;
+        }
+
+        /* Side Stream Drawer */
+        #stream-drawer {
+            transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        #stream-drawer.closed {
+            transform: translateX(105%);
+        }
+
+        /* Core Bio-Pulse */
+        .bio-orb {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #fef3c7, #10b981 45%, #7c3aed 90%);
+            box-shadow: 0 0 20px #10b981, 0 0 35px rgba(124, 58, 237, 0.6);
+            animation: bioPulse 3s ease-in-out infinite;
+        }
+        .thinking-orb {
+            animation: bioThink 0.55s ease-in-out infinite alternate !important;
+            background: radial-gradient(circle, #fff, #f59e0b 45%, #8b5cf6 90%) !important;
+            box-shadow: 0 0 30px #f59e0b, 0 0 50px #8b5cf6 !important;
+        }
+        @keyframes bioPulse {
+            0%, 100% { transform: scale(0.94); }
+            50% { transform: scale(1.08); }
+        }
+        @keyframes bioThink {
+            0% { transform: scale(0.9) rotate(0deg); }
+            100% { transform: scale(1.18) rotate(180deg); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Fullscreen Bioluminescent Particle & Wave Canvas -->
+    <canvas id="bio-canvas"></canvas>
+
+    <!-- Top Holographic HUD Header -->
+    <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+        <!-- Brand & Status -->
+        <div class="hud-glass rounded-2xl px-4 py-2.5 flex items-center gap-3 pointer-events-auto">
+            <div id="header-orb" class="bio-orb shrink-0"></div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="font-hud font-bold text-sm sm:text-lg tracking-wider bg-gradient-to-r from-emerald-300 via-amber-200 to-violet-300 bg-clip-text text-transparent">
+                        SYNAPSE-OS
+                    </h1>
+                    <span class="text-[10px] font-code px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
+                        NEURO-MAP 3.0
+                    </span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden sm:block">Xotira va Ong Laboratoriyasi • Fazoviy Fikrlash Tizimi</p>
+            </div>
+        </div>
+
+        <!-- Center Telemetry Pill -->
+        <div class="hud-glass rounded-2xl px-4 py-2 hidden xl:flex items-center gap-5 text-xs font-code pointer-events-auto">
+            <div class="flex items-center gap-2">
+                <span id="sys-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
+                <span id="sys-status" class="text-emerald-300">SINAPS: BARQAROR</span>
+            </div>
+            <div class="text-slate-600">|</div>
+            <div>Tugunlar: <span id="hud-node-count" class="text-amber-300 font-semibold">1</span></div>
+            <div class="text-slate-600">|</div>
+            <div>Masshtab: <span id="hud-zoom-val" class="text-violet-300 font-semibold">100%</span></div>
+            <div class="text-slate-600">|</div>
+            <div id="hud-engine-mode" class="text-emerald-400">AVTONOM KVANT DVIGATEL</div>
+        </div>
+
+        <!-- Right HUD Controls -->
+        <div class="hud-glass rounded-2xl p-1.5 flex items-center gap-1.5 pointer-events-auto">
+            <!-- Sound Toggle -->
+            <button id="sound-btn" onclick="toggleAudio()" title="Sintezlangan tovushlarni yoqish/o'chirish"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-900/70 hover:bg-emerald-500/20 border border-slate-700/80 hover:border-emerald-400/50 text-xs text-slate-200 flex items-center gap-1.5 transition">
+                <span id="sound-icon">🔊</span>
+                <span class="hidden md:inline" id="sound-label">Tovush</span>
+            </button>
+
+            <!-- Auto Arrange Nodes -->
+            <button onclick="autoArrangeNodes()" title="Barcha tugunlarni chiroyli tarmoq qilib joylashtirish"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-900/70 hover:bg-amber-500/20 border border-slate-700/80 hover:border-amber-400/50 text-xs text-amber-200 flex items-center gap-1.5 transition">
+                <span>🕸️</span>
+                <span class="hidden md:inline">Tarmoqni Tartiblash</span>
+            </button>
+
+            <!-- Stream Drawer Toggle -->
+            <button onclick="toggleStreamDrawer()" title="Chiziqli oqim jurnalini ochish"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-900/70 hover:bg-violet-500/20 border border-slate-700/80 hover:border-violet-400/50 text-xs text-violet-200 flex items-center gap-1.5 transition">
+                <span>📜</span>
+                <span class="hidden sm:inline">Oqim Jurnali</span>
+            </button>
+
+            <!-- Gemini API Key -->
+            <button onclick="openApiModal()" title="Bulutli Gemini API kalitini ulash"
+                class="px-2.5 py-1.5 rounded-xl bg-violet-950/50 hover:bg-violet-800/50 border border-violet-500/40 text-xs text-violet-200 flex items-center gap-1.5 transition">
+                <span>🔑</span>
+                <span class="hidden lg:inline">API</span>
+            </button>
+
+            <!-- Export -->
+            <button onclick="exportSession()" title="Xotira xaritasini JSON/MD yuklab olish"
+                class="px-2.5 py-1.5 rounded-xl bg-slate-900/70 hover:bg-emerald-500/20 border border-slate-700/80 text-xs text-emerald-300 transition">
+                💾
+            </button>
+
+            <!-- Reset Canvas -->
+            <button onclick="resetLaboratory()" title="Laboratoriyani tozalash"
+                class="px-2.5 py-1.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/35 text-xs text-rose-300 transition">
+                🗑️
+            </button>
+        </div>
+    </header>
+
+    <!-- Spatial Zoom & Center Mini-Controls (Left Floating) -->
+    <div class="fixed left-3 top-1/2 -translate-y-1/2 z-30 hud-glass rounded-2xl p-1.5 flex flex-col gap-1.5">
+        <button onclick="zoomCanvas(0.12)" title="Yaqinlashtirish (+)" class="w-8 h-8 rounded-xl bg-slate-900/80 hover:bg-emerald-500/25 text-emerald-300 font-bold text-sm transition">+</button>
+        <button onclick="zoomCanvas(-0.12)" title="Uzoqlashtirish (-)" class="w-8 h-8 rounded-xl bg-slate-900/80 hover:bg-emerald-500/25 text-emerald-300 font-bold text-sm transition">−</button>
+        <button onclick="centerOnCore()" title="Markaziy yadroga qaytish" class="w-8 h-8 rounded-xl bg-slate-900/80 hover:bg-amber-500/25 text-amber-300 text-xs transition">🎯</button>
+    </div>
+
+    <!-- Infinite Spatial Mind-Map Viewport -->
+    <div id="spatial-viewport">
+        <div id="spatial-world">
+            <!-- Animated Energy Connections -->
+            <svg id="filament-layer" xmlns="http://www.w3.org/2000/svg"></svg>
+            <!-- Neural Nodes Container -->
+            <div id="nodes-container"></div>
+        </div>
+    </div>
+
+    <!-- Right Toggleable Linear Stream Drawer ("Oqim Jurnali") -->
+    <aside id="stream-drawer" class="fixed top-20 right-3 bottom-32 w-80 sm:w-96 z-30 hud-glass rounded-2xl flex flex-col closed overflow-hidden border border-violet-500/40">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+            <div class="flex items-center gap-2">
+                <span class="text-violet-400">📜</span>
+                <h2 class="font-hud font-bold text-xs tracking-wider uppercase text-violet-200">Oqim Jurnali (Tarix)</h2>
+            </div>
+            <button onclick="toggleStreamDrawer()" class="text-slate-400 hover:text-white text-sm px-2">✕</button>
+        </div>
+        <div id="stream-list" class="flex-1 overflow-y-auto p-3 space-y-2.5 text-xs">
+            <!-- Populated automatically from nodes -->
+        </div>
+    </aside>
+
+    <!-- Bottom Holographic Command Dock -->
+    <div class="fixed bottom-3 left-3 right-3 z-30 flex flex-col items-center pointer-events-none">
+        <div class="w-full max-w-4xl hud-glass rounded-2xl p-2.5 sm:p-3 pointer-events-auto border border-emerald-500/35 shadow-2xl">
+
+            <!-- Top Row: 4 AI Lenses + Active Branch Indicator -->
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2 pb-2 border-b border-slate-800/80">
+                <div class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5">
+                    <button onclick="selectLens('strateg')" id="lens-strateg"
+                        class="lens-btn active shrink-0 px-2.5 py-1 rounded-xl border border-slate-700/80 bg-slate-900/60 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 transition">
+                        <span>🧭</span> Kvant Strateg
+                    </button>
+                    <button onclick="selectLens('architect')" id="lens-architect"
+                        class="lens-btn shrink-0 px-2.5 py-1 rounded-xl border border-slate-700/80 bg-slate-900/60 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 transition">
+                        <span>⚡</span> Kod Arxitektori
+                    </button>
+                    <button onclick="selectLens('generator')" id="lens-generator"
+                        class="lens-btn shrink-0 px-2.5 py-1 rounded-xl border border-slate-700/80 bg-slate-900/60 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 transition">
+                        <span>✨</span> G'oya Generator
+                    </button>
+                    <button onclick="selectLens('logic')" id="lens-logic"
+                        class="lens-btn shrink-0 px-2.5 py-1 rounded-xl border border-slate-700/80 bg-slate-900/60 text-[11px] font-medium text-slate-300 flex items-center gap-1.5 transition">
+                        <span>🔬</span> Tahlil va Mantiq
+                    </button>
+                </div>
+
+                <!-- Branching Target Pill -->
+                <div id="branch-indicator" class="text-[11px] font-code px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/35 text-amber-200 flex items-center gap-1.5">
+                    <span>🔗 Shoxlanish:</span>
+                    <span id="branch-target-name" class="font-semibold">Markaziy Yadro</span>
+                </div>
+            </div>
+
+            <!-- Quick Prompt Chips -->
+            <div class="flex items-center gap-1.5 overflow-x-auto mb-2 pb-0.5">
+                <button onclick="quickCommand('O\'zbekistonda AI startap ochish uchun 5 bosqichli reja tuz')"
+                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-200 transition">
+                    🚀 Startap rejasi
+                </button>
+                <button onclick="quickCommand('Interaktiv 3D yulduzlar animatsiyasi uchun HTML/JS kod yozib ber')"
+                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-violet-500/10 hover:bg-violet-500/20 border border-violet-500/30 text-violet-200 transition">
+                    💻 Jonli kod yaratish
+                </button>
+                <button onclick="quickCommand('Hisobla: (2048 * 16) - (512 / 4) + 99')"
+                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-200 transition">
+                    🧮 Kvant kalkulyator
+                </button>
+                <button onclick="quickCommand('Sun\'iy intellekt va inson ongi o\'rtasidagi asosiy farqlarni tahlil qil')"
+                    class="shrink-0 text-[11px] px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 text-cyan-200 transition">
+                    🧠 Ong tahlili
+                </button>
+            </div>
+
+            <!-- Input Bar -->
+            <div class="flex items-center gap-2">
+                <button id="voice-btn" onclick="toggleVoiceRecognition()" title="Ovozli buyruq (uz-UZ / ru-RU)"
+                    class="w-10 h-10 rounded-xl bg-slate-900/90 hover:bg-emerald-500/20 border border-slate-700 hover:border-emerald-400 text-emerald-300 flex items-center justify-center shrink-0 transition">
+                    🎙️
+                </button>
+
+                <input id="command-input" type="text" autocomplete="off"
+                    placeholder="Yangi neyron tugun yarating yoki tanlangan tugunni shoxlantiring..."
+                    class="w-full bg-slate-950/85 border border-slate-700/90 focus:border-emerald-400 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none transition">
+
+                <button id="execute-btn" onclick="executeCommand()"
+                    class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-amber-500 hover:opacity-95 active:scale-95 text-slate-950 font-hud font-bold text-xs sm:text-sm tracking-wide shadow-lg shadow-emerald-500/25 shrink-0 transition">
+                    SINTEZ ⚡
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Code Preview Modal (For Kod Arxitektori) -->
+    <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="hud-glass rounded-2xl w-full max-w-3xl h-[75vh] flex flex-col border border-emerald-500/40 overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/80">
+                <span class="font-hud text-xs font-bold text-emerald-300 tracking-wider">⚡ JONLI KOD PREVIEW SANDOX</span>
+                <button onclick="closePreviewModal()" class="text-slate-400 hover:text-white text-base px-2">✕</button>
+            </div>
+            <iframe id="preview-frame" class="w-full flex-1 bg-white border-0"></iframe>
+        </div>
+    </div>
+
+    <!-- Gemini API Modal -->
+    <div id="api-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-md p-4">
+        <div class="hud-glass rounded-2xl max-w-md w-full p-6 border border-violet-500/50 relative">
+            <button onclick="closeApiModal()" class="absolute top-4 right-4 text-slate-400 hover:text-white">✕</button>
+            <h3 class="font-hud font-bold text-base text-white mb-1">🔑 Bulutli Gemini API Ulanishi</h3>
+            <p class="text-xs text-slate-400 mb-4">
+                Tizim avtonom rejimda ham to'liq ishlaydi. Agar jonli bulutli modelni ulamoqchi bo'lsangiz, Gemini API kalitingizni kiriting:
+            </p>
+            <input id="api-key-field" type="password" placeholder="AIzaSy..."
+                class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 focus:border-emerald-400 text-sm text-emerald-200 font-code focus:outline-none mb-4">
+            <div class="flex justify-end gap-2">
+                <button onclick="clearApiKey()" class="px-3 py-2 rounded-xl text-xs text-rose-300 border border-rose-500/30 hover:bg-rose-950/40">O'chirish</button>
+                <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl text-xs font-bold text-slate-950 bg-gradient-to-r from-emerald-400 to-amber-400">Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-box" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /* ==========================================================================
+           1. WEB AUDIO API — SYNTHESIZED SCI-FI & BIOLUMINESCENT SOUNDS
+           ========================================================================== */
+        let audioEnabled = true;
+        let audioCtx = null;
+
+        function ensureAudio() {
+            if (!audioEnabled) return null;
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+            return audioCtx;
+        }
+
+        function playTone(freq, type = 'sine', duration = 0.14, volume = 0.06, slideTo = null) {
+            const ctx = ensureAudio();
+            if (!ctx) return;
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, ctx.currentTime);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(slideTo, ctx.currentTime + duration);
+            }
+            gain.gain.setValueAtTime(volume, ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + duration);
+        }
+
+        function sfxClick() { playTone(620, 'sine', 0.08, 0.04, 880); }
+        function sfxSpawn() {
+            playTone(320, 'triangle', 0.18, 0.06, 640);
+            setTimeout(() => playTone(640, 'sine', 0.22, 0.05, 960), 90);
+        }
+        function sfxThink() { playTone(210, 'sine', 0.35, 0.04, 340); }
+        function sfxChime() {
+            playTone(523.25, 'sine', 0.25, 0.05);
+            setTimeout(() => playTone(659.25, 'sine', 0.25, 0.05), 80);
+            setTimeout(() => playTone(783.99, 'triangle', 0.35, 0.05), 160);
+        }
+
+        function toggleAudio() {
+            audioEnabled = !audioEnabled;
+            document.getElementById('sound-icon').textContent = audioEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = audioEnabled ? 'Tovush' : "O'chiq";
+            if (audioEnabled) sfxClick();
+            showToast(audioEnabled ? "Neyro-akustik effektlar yoqildi" : "Tovush o'chirildi");
+        }
+
+
+        /* ==========================================================================
+           2. BIOLUMINESCENT FLUID WAVE & PARTICLE BACKGROUND CANVAS
+           ========================================================================== */
+        const bioCanvas = document.getElementById('bio-canvas');
+        const bCtx = bioCanvas.getContext('2d');
+        let bW, bH;
+        let bioParticles = [];
+        let pointer = { x: -500, y: -500 };
+        let isThinkingState = false;
+        let wavePhase = 0;
+
+        function resizeBioCanvas() {
+            bW = bioCanvas.width = window.innerWidth;
+            bH = bioCanvas.height = window.innerHeight;
+            bioParticles = [];
+            const count = Math.min(75, Math.floor((bW * bH) / 18000));
+            const palette = ['#10b981', '#34d399', '#f59e0b', '#8b5cf6'];
+            for (let i = 0; i < count; i++) {
+                bioParticles.push({
+                    x: Math.random() * bW,
+                    y: Math.random() * bH,
+                    r: Math.random() * 2.5 + 0.8,
+                    vx: (Math.random() - 0.5) * 0.45,
+                    vy: (Math.random() - 0.5) * 0.45,
+                    color: palette[i % palette.length],
+                    pulse: Math.random() * Math.PI * 2
+                });
+            }
+        }
+
+        function renderBioCanvas() {
+            bCtx.clearRect(0, 0, bW, bH);
+            wavePhase += isThinkingState ? 0.045 : 0.015;
+
+            // Organic Bioluminescent Wave Ribbons
+            for (let w = 0; w < 3; w++) {
+                bCtx.beginPath();
+                const baseY = bH * (0.28 + w * 0.22);
+                for (let x = 0; x <= bW; x += 28) {
+                    const y = baseY + Math.sin(x * 0.004 + wavePhase + w * 1.4) * (isThinkingState ? 45 : 24);
+                    if (x === 0) bCtx.moveTo(x, y);
+                    else bCtx.lineTo(x, y);
+                }
+                bCtx.strokeStyle = w === 0
+                    ? 'rgba(16, 185, 129, 0.07)'
+                    : (w === 1 ? 'rgba(245, 158, 11, 0.05)' : 'rgba(139, 92, 246, 0.07)');
+                bCtx.lineWidth = 2;
+                bCtx.stroke();
+            }
+
+            // Floating Spores & Synaptic Links
+            for (let i = 0; i < bioParticles.length; i++) {
+                const p = bioParticles[i];
+                p.pulse += 0.03;
+                p.x += p.vx * (isThinkingState ? 2.4 : 1);
+                p.y += p.vy * (isThinkingState ? 2.4 : 1);
+
+                if (p.x < 0 || p.x > bW) p.vx *= -1;
+                if (p.y < 0 || p.y > bH) p.vy *= -1;
+
+                const dx = pointer.x - p.x;
+                const dy = pointer.y - p.y;
+                const dist = Math.sqrt(dx * dx + dy * dy);
+                if (dist < 160) {
+                    p.x -= (dx / dist) * 1.4;
+                    p.y -= (dy / dist) * 1.4;
+                }
+
+                const radius = p.r + Math.sin(p.pulse) * 0.6;
+                bCtx.beginPath();
+                bCtx.arc(p.x, p.y, Math.max(0.5, radius), 0, Math.PI * 2);
+                bCtx.fillStyle = p.color;
+                bCtx.shadowBlur = 12;
+                bCtx.shadowColor = p.color;
+                bCtx.fill();
+                bCtx.shadowBlur = 0;
+            }
+
+            requestAnimationFrame(renderBioCanvas);
+        }
+
+        window.addEventListener('resize', resizeBioCanvas);
+        window.addEventListener('mousemove', e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+        resizeBioCanvas();
+        renderBioCanvas();
+
+
+        /* ==========================================================================
+           3. SPATIAL MIND-MAP ENGINE (PAN, ZOOM, DRAG NODES, SVG FILAMENTS)
+           ========================================================================== */
+        const viewport = document.getElementById('spatial-viewport');
+        const world = document.getElementById('spatial-world');
+        const nodesContainer = document.getElementById('nodes-container');
+        const filamentLayer = document.getElementById('filament-layer');
+
+        let pan = { x: -1350, y: -1550 };
+        let zoom = 1;
+        let isPanning = false;
+        let panStart = { x: 0, y: 0 };
+
+        let nodes = [];
+        let edges = [];
+        let selectedParentId = 'core-0';
+        let activeLens = 'strateg';
+        let geminiApiKey = localStorage.getItem('synapse_os_gemini_key') || '';
+
+        const LENSES = {
+            strateg: {
+                name: 'Kvant Strateg',
+                icon: '🧭',
+                prompt: "Sen SYNAPSE-OS Kvant Strategisan. O'zbek tilida aniq bosqichma-bosqich strategiya, biznes reja va amaliy yechimlar ber."
+            },
+            architect: {
+                name: 'Kod Arxitektori',
+                icon: '⚡',
+                prompt: "Sen SYNAPSE-OS Kod Arxitektorisan. O'zbek tilida tushuntir va to'liq ishlaydigan HTML/JS yoki Python kod bloklarini yoz."
+            },
+            generator: {
+                name: "G'oya Generator",
+                icon: '✨',
+                prompt: "Sen SYNAPSE-OS G'oya Generatorisan. O'zbek tilida noodatiy startap g'oyalari, kreativ yechimlar va ilhomlantiruvchi konseptlar yarat."
+            },
+            logic: {
+                name: 'Tahlil va Mantiq',
+                icon: '🔬',
+                prompt: "Sen SYNAPSE-OS Tahlil va Mantiq modulisan. Mavzuni chuqur tahlil qil, ijobiy va salbiy tomonlarini solishtir."
+            }
+        };
+
+        function applyWorldTransform() {
+            world.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+            document.getElementById('hud-zoom-val').textContent = `${Math.round(zoom * 100)}%`;
+        }
+
+        function centerOnCore() {
+            sfxClick();
+            const coreNode = nodes.find(n => n.id === 'core-0') || nodes[0];
+            if (!coreNode) return;
+            zoom = 1;
+            pan.x = (window.innerWidth / 2) - (coreNode.x + 155);
+            pan.y = (window.innerHeight / 2) - (coreNode.y + 110);
+            applyWorldTransform();
+        }
+
+        function zoomCanvas(delta) {
+            sfxClick();
+            const prevZoom = zoom;
+            zoom = Math.min(1.65, Math.max(0.45, +(zoom + delta).toFixed(2)));
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            pan.x = cx - ((cx - pan.x) / prevZoom) * zoom;
+            pan.y = cy - ((cy - pan.y) / prevZoom) * zoom;
+            applyWorldTransform();
+        }
+
+        // Viewport Panning
+        viewport.addEventListener('mousedown', (e) => {
+            if (e.target.closest('.neural-node')) return;
+            isPanning = true;
+            panStart.x = e.clientX - pan.x;
+            panStart.y = e.clientY - pan.y;
+        });
+
+        window.addEventListener('mousemove', (e) => {
+            if (!isPanning) return;
+            pan.x = e.clientX - panStart.x;
+            pan.y = e.clientY - panStart.y;
+            applyWorldTransform();
+        });
+
+        window.addEventListener('mouseup', () => {
+            isPanning = false;
+        });
+
+        // Mouse Wheel Zoom
+        viewport.addEventListener('wheel', (e) => {
+            if (e.target.closest('.node-body')) return;
+            e.preventDefault();
+            const delta = e.deltaY < 0 ? 0.08 : -0.08;
+            zoomCanvas(delta);
+        }, { passive: false });
+
+        // Touch Panning Support
+        let lastTouch = null;
+        viewport.addEventListener('touchstart', (e) => {
+            if (e.target.closest('.neural-node') || e.touches.length !== 1) return;
+            lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+        }, { passive: true });
+
+        viewport.addEventListener('touchmove', (e) => {
+            if (!lastTouch || e.touches.length !== 1) return;
+            const dx = e.touches[0].clientX - lastTouch.x;
+            const dy = e.touches[0].clientY - lastTouch.y;
+            pan.x += dx;
+            pan.y += dy;
+            lastTouch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+            applyWorldTransform();
+        }, { passive: true });
+
+        viewport.addEventListener('touchend', () => { lastTouch = null; });
+
+
+        /* ==========================================================================
+           4. NODE CREATION, DRAGGING & SVG FILAMENT RENDERING
+           ========================================================================== */
+        function selectBranchParent(nodeId) {
+            selectedParentId = nodeId;
+            document.querySelectorAll('.neural-node').forEach(el => el.classList.remove('selected-parent'));
+            const el = document.getElementById(`dom-${nodeId}`);
+            if (el) el.classList.add('selected-parent');
+
+            const nodeObj = nodes.find(n => n.id === nodeId);
+            const label = nodeObj ? nodeObj.title.slice(0, 24) : 'Markaziy Yadro';
+            document.getElementById('branch-target-name').textContent = label;
+            sfxClick();
+        }
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function formatNodeMarkdown(raw) {
+            const chunks = raw.split(/(```[\s\S]*?```)/g);
+            return chunks.map(chunk => {
+                if (chunk.startsWith('```') && chunk.endsWith('```')) {
+                    const lines = chunk.slice(3, -3).split('\n');
+                    const lang = lines[0].trim() || 'html';
+                    const code = (lines[0].trim() ? lines.slice(1) : lines).join('\n');
+                    const cid = 'c-' + Math.random().toString(36).substring(2, 8);
+                    const isHtml = lang.toLowerCase().includes('html') || code.includes('<html') || code.includes('<div') || code.includes('<canvas');
+                    return `
+                        <div class="mini-code">
+                            <div class="mini-code-top">
+                                <span class="font-code uppercase">${escapeHtml(lang)}</span>
+                                <div class="flex gap-1.5">
+                                    ${isHtml ? `<button onclick="openLivePreview('${cid}')" class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 hover:bg-emerald-500/35">▶ Ishga tushirish</button>` : ''}
+                                    <button onclick="copyNodeCode('${cid}', this)" class="px-2 py-0.5 rounded bg-violet-500/25 text-violet-200 hover:bg-violet-500/40">Nusxa</button>
+                                </div>
+                            </div>
+                            <pre id="${cid}">${escapeHtml(code)}</pre>
+                        </div>
+                    `;
+                }
+                return escapeHtml(chunk)
+                    .replace(/\*\*(.*?)\*\*/g, '<strong class="text-emerald-200 font-semibold">$1</strong>')
+                    .replace(/\*(.*?)\*/g, '<em class="text-amber-200">$1</em>')
+                    .replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-slate-800 text-amber-300 font-code text-[11px]">$1</code>')
+                    .replace(/\n/g, '<br>');
+            }).join('');
+        }
+
+        window.copyNodeCode = function(cid, btn) {
+            const el = document.getElementById(cid);
+            if (!el) return;
+            const ta = document.createElement('textarea');
+            ta.value = el.innerText;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            document.body.removeChild(ta);
+            btn.textContent = '✓';
+            sfxClick();
+            showToast('Kod nusxalandi!');
+            setTimeout(() => { btn.textContent = 'Nusxa'; }, 1600);
+        };
+
+        window.openLivePreview = function(cid) {
+            const el = document.getElementById(cid);
+            if (!el) return;
+            sfxClick();
+            const frame = document.getElementById('preview-frame');
+            frame.srcdoc = el.innerText;
+            const modal = document.getElementById('preview-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        };
+
+        function closePreviewModal() {
+            const modal = document.getElementById('preview-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.getElementById('preview-frame').srcdoc = '';
+        }
+
+        function createNodeElement(node) {
+            const el = document.createElement('div');
+            el.id = `dom-${node.id}`;
+            el.className = `neural-node ${node.type === 'user' ? 'node-user' : (node.type === 'core' ? 'node-core' : '')}`;
+            el.style.left = `${node.x}px`;
+            el.style.top = `${node.y}px`;
+
+            const badgeColor = node.type === 'user'
+                ? 'text-amber-300 bg-amber-500/15 border-amber-500/35'
+                : (node.type === 'core' ? 'text-violet-300 bg-violet-500/20 border-violet-500/40' : 'text-emerald-300 bg-emerald-500/15 border-emerald-500/35');
+
+            const roleLabel = node.type === 'user' ? 'SO\'ROV' : (node.type === 'core' ? 'MARKAZIY YADRO' : node.lensLabel || 'NEYRON JAVOB');
+
+            el.innerHTML = `
+                <div class="node-header">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <span class="text-[10px] font-code px-2 py-0.5 rounded-md border ${badgeColor} shrink-0">${roleLabel}</span>
+                        <span class="text-xs font-hud font-bold text-slate-200 truncate">${escapeHtml(node.title)}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0 ml-2">
+                        <button onclick="branchFromNode('${node.id}')" title="Shu tugundan chuqurlashtirish (shoxlantirish)"
+                            class="px-2 py-0.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-[11px] font-code border border-emerald-500/30 transition">
+                            + Shox
+                        </button>
+                    </div>
+                </div>
+                <div class="node-body">${formatNodeMarkdown(node.content)}</div>
+            `;
+
+            // Make Node Draggable via Header
+            const header = el.querySelector('.node-header');
+            let dragging = false;
+            let dragOffset = { x: 0, y: 0 };
+
+            const startDrag = (clientX, clientY) => {
+                dragging = true;
+                dragOffset.x = (clientX - pan.x) / zoom - node.x;
+                dragOffset.y = (clientY - pan.y) / zoom - node.y;
+                selectBranchParent(node.id);
+            };
+
+            const moveDrag = (clientX, clientY) => {
+                if (!dragging) return;
+                node.x = Math.max(40, Math.min(3620, (clientX - pan.x) / zoom - dragOffset.x));
+                node.y = Math.max(40, Math.min(3700, (clientY - pan.y) / zoom - dragOffset.y));
+                el.style.left = `${node.x}px`;
+                el.style.top = `${node.y}px`;
+                renderFilaments();
+            };
+
+            header.addEventListener('mousedown', (e) => {
+                if (e.target.closest('button')) return;
+                e.stopPropagation();
+                startDrag(e.clientX, e.clientY);
+            });
+
+            window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+            window.addEventListener('mouseup', () => {
+                if (dragging) {
+                    dragging = false;
+                    saveState();
+                }
+            });
+
+            header.addEventListener('touchstart', (e) => {
+                if (e.target.closest('button') || e.touches.length !== 1) return;
+                e.stopPropagation();
+                startDrag(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: true });
+
+            window.addEventListener('touchmove', (e) => {
+                if (dragging && e.touches.length === 1) {
+                    moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+                }
+            }, { passive: true });
+
+            window.addEventListener('touchend', () => {
+                if (dragging) {
+                    dragging = false;
+                    saveState();
+                }
+            });
+
+            nodesContainer.appendChild(el);
+        }
+
+        function renderFilaments() {
+            let svgHtml = '';
+            edges.forEach(edge => {
+                const fromNode = nodes.find(n => n.id === edge.from);
+                const toNode = nodes.find(n => n.id === edge.to);
+                if (!fromNode || !toNode) return;
+
+                const fromEl = document.getElementById(`dom-${fromNode.id}`);
+                const toEl = document.getElementById(`dom-${toNode.id}`);
+
+                const w1 = fromEl ? fromEl.offsetWidth : 330;
+                const h1 = fromEl ? fromEl.offsetHeight : 140;
+                const w2 = toEl ? toEl.offsetWidth : 330;
+                const h2 = toEl ? toEl.offsetHeight : 140;
+
+                const x1 = fromNode.x + w1 / 2;
+                const y1 = fromNode.y + h1 / 2;
+                const x2 = toNode.x + w2 / 2;
+                const y2 = toNode.y + h2 / 2;
+
+                const cx1 = x1 + (x2 - x1) * 0.45;
+                const cy1 = y1;
+                const cx2 = x1 + (x2 - x1) * 0.55;
+                const cy2 = y2;
+
+                const d = `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`;
+                const strokeColor = toNode.type === 'user' ? '#f59e0b' : '#10b981';
+
+                svgHtml += `
+                    <path d="${d}" class="energy-path" stroke="${strokeColor}" stroke-opacity="0.65"/>
+                    <path d="${d}" class="energy-pulse"/>
+                `;
+            });
+            filamentLayer.innerHTML = svgHtml;
+        }
+
+        function branchFromNode(nodeId) {
+            selectBranchParent(nodeId);
+            const nodeObj = nodes.find(n => n.id === nodeId);
+            const input = document.getElementById('command-input');
+            input.focus();
+            input.placeholder = `"${nodeObj.title}" bo'yicha chuqurroq savol bering...`;
+            showToast(`Shoxlanish nuqtasi tanlandi: ${nodeObj.title}`);
+        }
+
+        function autoArrangeNodes() {
+            sfxSpawn();
+            const core = nodes.find(n => n.id === 'core-0');
+            if (!core) return;
+            core.x = 1845;
+            core.y = 1860;
+
+            const others = nodes.filter(n => n.id !== 'core-0');
+            others.forEach((n, idx) => {
+                const ring = Math.floor(idx / 6) + 1;
+                const angle = ((idx % 6) / 6) * Math.PI * 2 - Math.PI / 2;
+                const radius = ring * 440;
+                n.x = Math.round(core.x + Math.cos(angle) * radius);
+                n.y = Math.round(core.y + Math.sin(angle) * radius * 0.82);
+
+                const el = document.getElementById(`dom-${n.id}`);
+                if (el) {
+                    el.style.left = `${n.x}px`;
+                    el.style.top = `${n.y}px`;
+                }
+            });
+
+            const coreEl = document.getElementById('dom-core-0');
+            if (coreEl) {
+                coreEl.style.left = `${core.x}px`;
+                coreEl.style.top = `${core.y}px`;
+            }
+
+            renderFilaments();
+            centerOnCore();
+            saveState();
+            showToast('Neyron tarmoq orbital tartibga keltirildi!');
+        }
+
+
+        /* ==========================================================================
+           5. BUILT-IN UZBEK AI ENGINE + LIVE GEMINI CLOUD SUPPORT
+           ========================================================================== */
+        function evaluateMathQuery(text) {
+            const expr = text.replace(/[^0-9+\-*/().%\s^]/g, '').replace(/\^/g, '**').trim();
+            if (!expr || !/[0-9]/.test(expr) || !/[+\-*/%]/.test(expr)) return null;
+            try {
+                const val = Function(`"use strict"; return (${expr})`)();
+                if (typeof val === 'number' && isFinite(val)) {
+                    return { expr: expr.replace(/\*\*/g, '^'), val: Number(val.toFixed(6)) };
+                }
+            } catch (e) {
+                return null;
+            }
+            return null;
+        }
+
+        function generateLocalSynthesis(query, parentContext) {
+            const q = query.toLowerCase();
+
+            // 1. Math Solver
+            const math = evaluateMathQuery(query);
+            if (math) {
+                return `**Kvant Kalkulyator Natijasi:**\n\nIfoda: \`${math.expr}\`\nAniq qiymat: **${math.val}**\n\nUshbu natija yangi neyron tugun sifatida xotira xaritasiga muhrlandi.`;
+            }
+
+            // 2. Interactive Code Generator
+            if (q.includes('kod') || q.includes('html') || q.includes('js') || q.includes('animatsiya') || q.includes('yulduz') || activeLens === 'architect') {
+                return `Mana **SYNAPSE-OS** tomonidan yaratilgan interaktiv kvant zarrachalar mini-ilovasi. Uni **▶ Ishga tushirish** tugmasi orqali hoziroq sinab ko'ring:\n\n` +
+                    "```html\n" +
+                    "<!DOCTYPE html>\n<html>\n<body style='margin:0;background:#030508;overflow:hidden'>\n" +
+                    "<canvas id='c'></canvas>\n<script>\n" +
+                    "const c=document.getElementById('c'),x=c.getContext('2d');\n" +
+                    "c.width=innerWidth;c.height=innerHeight;\n" +
+                    "let p=Array.from({length:80},()=>({x:Math.random()*c.width,y:Math.random()*c.height,vx:(Math.random()-.5)*2,vy:(Math.random()-.5)*2}));\n" +
+                    "function loop(){x.fillStyle='rgba(3,5,8,0.18)';x.fillRect(0,0,c.width,c.height);\n" +
+                    "p.forEach(a=>{a.x+=a.vx;a.y+=a.vy;if(a.x<0||a.x>c.width)a.vx*=-1;if(a.y<0||a.y>c.height)a.vy*=-1;\n" +
+                    "x.fillStyle='#10b981';x.beginPath();x.arc(a.x,a.y,2.5,0,7);x.fill();});requestAnimationFrame(loop);}loop();\n" +
+                    "<\/script>\n</body>\n</html>\n" +
+                    "```";
+            }
+
+            // 3. Startup / Strategy
+            if (q.includes('startap') || q.includes('reja') || q.includes('biznes') || activeLens === 'strateg') {
+                return `**"${query.slice(0, 45)}..."** bo'yicha 5 bosqichli Kvant Strategiya:\n\n` +
+                    `1. **Muammo va Bozor:** O'zbekiston bozoridagi eng og'riqli 1 ta muammoni aniqlang va 20 ta potensial mijoz bilan suhbatlashing.\n` +
+                    `2. **MVP (Tezkor Prototip):** 14 kun ichida ortiqcha funksiyalarsiz ishlaydigan minimal mahsulotni ishga tushiring.\n` +
+                    `3. **AI Avtomatizatsiya:** Mijozlarga xizmat ko'rsatish va ma'lumot tahlilini neyron modellar zimmasiga yuklang.\n` +
+                    `4. **Masshtablash:** Telegram bot va veb-platformani integratsiya qilib, organik o'sishni yo'lga qo'ying.\n` +
+                    `5. **Monetizatsiya:** Freemium (bepul bazaviy + Pro obuna) modelini joriy eting.`;
+            }
+
+            // 4. Creative Generator
+            if (activeLens === 'generator' || q.includes("g'oya") || q.includes('goya')) {
+                return `**Kreativ Sintez Natijasi:**\n\n` +
+                    `• **Loyiha nomi:** *Nur-Xarita AI*\n` +
+                    `• **Konsepsiya:** Har bir talaba va tadqiqotchining konspektlarini avtomatik ravishda 3D interaktiv aql xaritasiga (Mind-Map) aylantiruvchi o'zbekcha intellektual platforma.\n` +
+                    `• **Noodatiy jihati:** Ovozli eslatmalarni tinglab, ulardan tayyor testlar va mantiqiy bog'liqlik grafigini tuzadi.\n\n` +
+                    `Ushbu tugundan **+ Shox** tugmasini bosib, texnik arxitekturasini ham yaratishingiz mumkin!`;
+            }
+
+            // 5. Analytical & Logic Breakdown
+            const contextNote = parentContext ? `\n*(Bog'langan tugun konteksti asosida: "${parentContext.slice(0, 40)}...")*\n` : '';
+            return `**Chuqur Mantiqiy Tahlil:**${contextNote}\n` +
+                `• **Asosiy tezis:** *"${query}"* masalasi tizimli yondashuv va sabab-oqibat zanjirini aniqlashni talab qiladi.\n` +
+                `• **Ijobiy omillar:** Innovatsion yechimlar samaradorlikni oshiradi va vaqt sarfini keskin kamaytiradi.\n` +
+                `• **Xatarlar va yechim:** Resurslarni to'g'ri taqsimlash va bosqichma-bosqich sinovdan o'tkazish orqali xatolik ehtimolini minimallashtirish mumkin.`;
+        }
+
+        async function queryIntelligence(promptText, parentNode) {
+            const parentContext = parentNode ? `${parentNode.title}: ${parentNode.content}` : '';
+
+            if (geminiApiKey && geminiApiKey.startsWith('AIza')) {
+                try {
+                    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiApiKey)}`;
+                    const res = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [{
+                                    text: `${LENSES[activeLens].prompt}\nOldingi tugun konteksti: ${parentContext}\nFoydalanuvchi so'rovi: ${promptText}`
+                                }]
+                            }]
+                        })
+                    });
+                    if (res.ok) {
+                        const json = await res.json();
+                        const reply = json?.candidates?.[0]?.content?.parts?.[0]?.text;
+                        if (reply) return reply;
+                    }
+                } catch (e) {
+                    console.warn('Cloud API fallback:', e);
+                }
+            }
+
+            await new Promise(r => setTimeout(r, 650));
+            return generateLocalSynthesis(promptText, parentContext);
+        }
+
+
+        /* ==========================================================================
+           6. COMMAND EXECUTION, VOICE INPUT & STREAM DRAWER SYNC
+           ========================================================================== */
+        function setThinkingUI(thinking) {
+            isThinkingState = thinking;
+            const orb = document.getElementById('header-orb');
+            const status = document.getElementById('sys-status');
+            const dot = document.getElementById('sys-dot');
+            if (thinking) {
+                orb.classList.add('thinking-orb');
+                status.textContent = 'SINAPS: SINTEZ QILMOQDA...';
+                status.className = 'text-amber-300';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+                sfxThink();
+            } else {
+                orb.classList.remove('thinking-orb');
+                status.textContent = 'SINAPS: BARQAROR';
+                status.className = 'text-emerald-300';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+            }
+        }
+
+        function computeChildPosition(parentNode, siblingIndex) {
+            const angle = (siblingIndex * 0.78) - 0.55;
+            const dist = 390;
+            return {
+                x: Math.max(80, Math.min(3580, Math.round(parentNode.x + Math.cos(angle) * dist))),
+                y: Math.max(80, Math.min(3650, Math.round(parentNode.y + Math.sin(angle) * dist)))
+            };
+        }
+
+        async function executeCommand() {
+            const input = document.getElementById('command-input');
+            const text = input.value.trim();
+            if (!text || isThinkingState) return;
+
+            input.value = '';
+            const parent = nodes.find(n => n.id === selectedParentId) || nodes[0];
+            const existingChildren = edges.filter(e => e.from === parent.id).length;
+
+            // 1. Create User Query Node
+            const userPos = computeChildPosition(parent, existingChildren);
+            const userNode = {
+                id: 'u-' + Date.now(),
+                type: 'user',
+                title: text.slice(0, 32) + (text.length > 32 ? '...' : ''),
+                content: text,
+                x: userPos.x,
+                y: userPos.y
+            };
+            nodes.push(userNode);
+            edges.push({ from: parent.id, to: userNode.id });
+            createNodeElement(userNode);
+            renderFilaments();
+            sfxSpawn();
+
+            // Pan smoothly toward new node
+            pan.x = (window.innerWidth / 2) - (userNode.x + 170) * zoom;
+            pan.y = (window.innerHeight / 2) - (userNode.y + 120) * zoom;
+            applyWorldTransform();
+
+            // 2. Synthesize AI Response Node
+            setThinkingUI(true);
+            const aiReply = await queryIntelligence(text, parent);
+            setThinkingUI(false);
+
+            const aiPos = computeChildPosition(userNode, 0);
+            const aiNode = {
+                id: 'ai-' + Date.now(),
+                type: 'ai',
+                lensLabel: `${LENSES[activeLens].icon} ${LENSES[activeLens].name.toUpperCase()}`,
+                title: `${LENSES[activeLens].name} Xulosasi`,
+                content: aiReply,
+                x: aiPos.x,
+                y: aiPos.y
+            };
+            nodes.push(aiNode);
+            edges.push({ from: userNode.id, to: aiNode.id });
+            createNodeElement(aiNode);
+            renderFilaments();
+            selectBranchParent(aiNode.id);
+            sfxChime();
+
+            // Center camera gently on AI response node
+            pan.x = (window.innerWidth / 2) - (aiNode.x + 170) * zoom;
+            pan.y = (window.innerHeight / 2) - (aiNode.y + 130) * zoom;
+            applyWorldTransform();
+
+            updateHudCounters();
+            renderStreamDrawer();
+            saveState();
+        }
+
+        function quickCommand(cmd) {
+            document.getElementById('command-input').value = cmd;
+            executeCommand();
+        }
+
+        document.getElementById('command-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                executeCommand();
+            }
+        });
+
+        function selectLens(lensKey) {
+            if (!LENSES[lensKey]) return;
+            activeLens = lensKey;
+            document.querySelectorAll('.lens-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(`lens-${lensKey}`).classList.add('active');
+            sfxClick();
+            showToast(`Kognitiv linza: ${LENSES[lensKey].name}`);
+        }
+
+        // Voice Recognition (uz-UZ)
+        function toggleVoiceRecognition() {
+            const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SR) {
+                showToast("Brauzeringiz ovozli kiritishni qo'llab-quvvatlamaydi");
+                return;
+            }
+            const rec = new SR();
+            rec.lang = 'uz-UZ';
+            const btn = document.getElementById('voice-btn');
+
+            rec.onstart = () => {
+                btn.classList.add('border-amber-400', 'bg-amber-500/25');
+                sfxClick();
+                showToast('Gapiring, tizim tinglamoqda...');
+            };
+            rec.onresult = (e) => {
+                const spoken = e.results[0][0].transcript;
+                document.getElementById('command-input').value = spoken;
+            };
+            rec.onend = () => {
+                btn.classList.remove('border-amber-400', 'bg-amber-500/25');
+                if (document.getElementById('command-input').value.trim()) {
+                    executeCommand();
+                }
+            };
+            rec.onerror = () => {
+                btn.classList.remove('border-amber-400', 'bg-amber-500/25');
+                showToast('Mikrofon xatoligi yuz berdi');
+            };
+            rec.start();
+        }
+
+
+        /* ==========================================================================
+           7. STREAM DRAWER, PERSISTENCE, EXPORT & MODALS
+           ========================================================================== */
+        function toggleStreamDrawer() {
+            sfxClick();
+            document.getElementById('stream-drawer').classList.toggle('closed');
+        }
+
+        function renderStreamDrawer() {
+            const list = document.getElementById('stream-list');
+            list.innerHTML = nodes.map(n => {
+                const border = n.type === 'user' ? 'border-amber-500/35' : (n.type === 'core' ? 'border-violet-500/40' : 'border-emerald-500/35');
+                return `
+                    <div onclick="focusOnNode('${n.id}')" class="p-2.5 rounded-xl bg-slate-900/75 border ${border} hover:bg-slate-800/90 cursor-pointer transition">
+                        <div class="flex justify-between items-center mb-1">
+                            <span class="font-hud font-bold text-slate-200 truncate">${escapeHtml(n.title)}</span>
+                            <span class="text-[10px] font-code text-emerald-400">Fokus →</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 line-clamp-2">${escapeHtml(n.content.replace(/```[\s\S]*?```/g, '[Kod bloki]'))}</p>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function focusOnNode(nodeId) {
+            const target = nodes.find(n => n.id === nodeId);
+            if (!target) return;
+            selectBranchParent(nodeId);
+            pan.x = (window.innerWidth / 2) - (target.x + 165) * zoom;
+            pan.y = (window.innerHeight / 2) - (target.y + 120) * zoom;
+            applyWorldTransform();
+        }
+
+        function updateHudCounters() {
+            document.getElementById('hud-node-count').textContent = nodes.length;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem('synapse_os_map_v1', JSON.stringify({ nodes, edges }));
+            } catch (e) {}
+        }
+
+        function initLaboratory() {
+            nodesContainer.innerHTML = '';
+            try {
+                const saved = JSON.parse(localStorage.getItem('synapse_os_map_v1') || 'null');
+                if (saved && Array.isArray(saved.nodes) && saved.nodes.length > 0) {
+                    nodes = saved.nodes;
+                    edges = saved.edges || [];
+                    nodes.forEach(createNodeElement);
+                    renderFilaments();
+                    selectBranchParent(nodes[nodes.length - 1].id);
+                    centerOnCore();
+                    updateHudCounters();
+                    renderStreamDrawer();
+                    return;
+                }
+            } catch (e) {}
+
+            // Default Core Node
+            const coreNode = {
+                id: 'core-0',
+                type: 'core',
+                title: 'SYNAPSE-OS Markaziy Yadro',
+                content: "Xush kelibsiz! Bu odatiy chat emas — **fazoviy fikrlash laboratoriyasi**.\n\n• Har bir savol va javob jonli **neyron tugun** sifatida paydo bo'ladi.\n• Tugunlarni sarlavhasidan ushlab istalgan joyga **sudrang**.\n• Istalgan tugundagi **+ Shox** tugmasini bosib, fikrni tarmoqlantiring!",
+                x: 1845,
+                y: 1860
+            };
+            nodes = [coreNode];
+            edges = [];
+            createNodeElement(coreNode);
+            selectBranchParent('core-0');
+            centerOnCore();
+            updateHudCounters();
+            renderStreamDrawer();
+        }
+
+        function resetLaboratory() {
+            sfxClick();
+            localStorage.removeItem('synapse_os_map_v1');
+            initLaboratory();
+            showToast('Xotira laboratoriyasi yangilandi');
+        }
+
+        function exportSession() {
+            sfxClick();
+            const md = nodes.map(n => `### [${n.type.toUpperCase()}] ${n.title}\n${n.content}`).join('\n\n---\n\n');
+            const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `SYNAPSE-OS-Xarita-${new Date().toISOString().slice(0, 10)}.md`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Neyron xarita Markdown fayl sifatida saqlandi!');
+        }
+
+        // API Modal Controls
+        function openApiModal() {
+            sfxClick();
+            document.getElementById('api-key-field').value = geminiApiKey;
+            const m = document.getElementById('api-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+        function closeApiModal() {
+            const m = document.getElementById('api-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+        function updateEngineLabel() {
+            const el = document.getElementById('hud-engine-mode');
+            if (geminiApiKey && geminiApiKey.startsWith('AIza')) {
+                el.textContent = 'GEMINI 2.5 BULUT FAOL';
+                el.className = 'text-amber-300 font-semibold';
+            } else {
+                el.textContent = 'AVTONOM KVANT DVIGATEL';
+                el.className = 'text-emerald-400';
+            }
+        }
+        function saveApiKey() {
+            geminiApiKey = document.getElementById('api-key-field').value.trim();
+            localStorage.setItem('synapse_os_gemini_key', geminiApiKey);
+            updateEngineLabel();
+            closeApiModal();
+            sfxChime();
+            showToast(geminiApiKey ? 'Gemini API muvaffaqiyatli ulandi!' : 'Avtonom dvigatel faollashtirildi');
+        }
+        function clearApiKey() {
+            geminiApiKey = '';
+            localStorage.removeItem('synapse_os_gemini_key');
+            document.getElementById('api-key-field').value = '';
+            updateEngineLabel();
+            closeApiModal();
+            showToast("API kaliti o'chirildi");
+        }
+
+        function showToast(msg) {
+            const box = document.getElementById('toast-box');
+            const t = document.createElement('div');
+            t.className = 'hud-glass px-4 py-2 rounded-xl border border-emerald-400/50 text-xs text-emerald-100 shadow-xl';
+            t.textContent = msg;
+            box.appendChild(t);
+            setTimeout(() => {
+                t.style.opacity = '0';
+                t.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => t.remove(), 300);
+            }, 2500);
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            updateEngineLabel();
+            initLaboratory();
+        });
+    </script>
+</body>
+</html>
